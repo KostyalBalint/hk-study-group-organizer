@@ -8,6 +8,10 @@ export function matchSeniorsToGroups(
 ): MatchedGroup[] {
     if (courseCodes.length !== groups.length) {
         console.log(chalk.red('[Seniors to Groups]: '), 'Groups and course codes length are different');
+        console.error(
+            chalk.red('[Seniors to Groups]: '),
+            `Groups: ${groups.length}, courseCodes: ${courseCodes.length}`,
+        );
         throw new Error('Groups and course codes length are different');
     }
 
@@ -17,6 +21,7 @@ export function matchSeniorsToGroups(
     //For each group we count how many card, or room seniors are match to the group senior candidates
     //Then for each group senior candidates we choose the highest available group
     const seniorGroupsCount = groups.map((group) => {
+        console.log(courseCodes.filter((s) => s.length == 5));
         return {
             group,
             color: _.head(
@@ -30,7 +35,10 @@ export function matchSeniorsToGroups(
                     return {
                         code: c,
                         //Get group's color => Most frequent color in the group
-                        desiredColor: seniors.filter((a) => a.courseCode === c)[0].desiredColor,
+                        desiredColor:
+                            seniors.filter((a) => a.courseCode == c) == undefined
+                                ? 'gray'
+                                : seniors.filter((a) => a.courseCode == c)[0].desiredColor,
                         count: group
                             .map((student) => [/*student.cardSenior,*/ student.roomSenior])
                             .flat()

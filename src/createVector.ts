@@ -1,5 +1,5 @@
-import _ from 'lodash';
 import chalk from 'chalk';
+import _ from 'lodash';
 import { Students } from './Students';
 
 /**
@@ -14,13 +14,16 @@ export function getFloorColors(): { color: string; floor: number; cards: string[
         Students.instance.getAllBy((student) => student.room !== 0),
         (student) => Math.floor(student.room / 100),
     );
+    // console.log(floors);
+    console.log(chalk.green('[Floor Colors]: '), Students.instance.getAllBy((student) => student.room !== 0).length);
     Object.keys(floors).forEach((floorId) => {
         //Get all students color from this floor
         const floorColors = floors[floorId].map((student) => student.color);
+        //console.log(floorColors);
         //Get the most common color from this floor
         const color = _.head(_(floorColors).countBy().entries().maxBy(_.last));
         if (typeof color === 'string') {
-            colors.push({ color, floor: Number(floorId) * 100, cards: [] });
+            //colors.push({ color, floor: Number(floorId) * 100, cards: [] });
         } else {
             console.error(
                 chalk.red('[Floor Colors]: '),
@@ -28,6 +31,12 @@ export function getFloorColors(): { color: string; floor: number; cards: string[
             );
         }
     });
+    colors.push({ color: 'yellow', floor: 600, cards: [] });
+    colors.push({ color: 'blue', floor: 700, cards: [] });
+    colors.push({ color: 'black', floor: 800, cards: [] });
+    colors.push({ color: 'red', floor: 900, cards: [] });
+    colors.push({ color: 'white', floor: 1000, cards: [] });
+    console.log(chalk.green('[Floor Colors]: '), colors);
 
     /**
      * For each color/floor get the card seniors from GTB
@@ -121,7 +130,8 @@ export function createVectors(students: Student[], options: VectorOptions): Stud
         // She/He has both => Nothing to do
 
         if (isNaN(Number(gtb))) {
-            console.log(chalk.red('[Vector Creation]: '), 'Gtb vector axis must be a number, something went wrong');
+            //console.log(chalk.red('[Vector Creation]: '), 'Gtb vector axis must be a number, something went wrong');
+            gtb = '0';
         }
 
         student.room = room;

@@ -116,7 +116,7 @@ export function importDormitory(
         return undefined;
     }
     //Convert the neptun code to uppercase format
-    sheet.map((row) => {
+    sheet.slice(0, 256).map((row) => {
         return {
             ...row,
             neptun: row.neptun.toUpperCase(),
@@ -151,16 +151,18 @@ export function importDH(path: string, sheetName: string | undefined = undefined
     }
     //Convert the neptun code to uppercase format
     // @ts-ignore
-    sheet = sheet.map((row) => {
-        return {
-            ...row,
-            neptun: row.neptun.toUpperCase(),
-            gender: row.gender == 'Férfi' ? 'F' : 'N',
-            imsc: row.imsc == 'X',
-            doublePassive: row.doublePassive == 'X',
-            german: row.german == 'X',
-        };
-    });
+    sheet = sheet
+        .filter((row) => row.neptun)
+        .map((row) => {
+            return {
+                ...row,
+                neptun: row.neptun.toUpperCase(),
+                gender: row.gender == 'Férfi' ? 'F' : 'N',
+                imsc: row.imsc == 'X',
+                doublePassive: row.doublePassive == 'X',
+                german: row.german == 'X',
+            };
+        });
     // @ts-ignore
     return sheet;
 }
@@ -176,16 +178,16 @@ export function importGroupSeniors(path: string, sheetName: string | undefined =
             A: 'courseCode',
             //B: 'day', //Time of the group session
             //C: 'hours',
-            D: 'instructor',
-            E: 'senior1',
-            F: 'senior2',
-            G: 'senior3',
-            H: 'senior4',
-            I: 'color1',
-            J: 'color2',
-            K: 'color3',
-            L: 'color4',
-            N: 'desiredColor',
+            E: 'instructor',
+            F: 'senior1',
+            G: 'senior2',
+            H: 'senior3',
+            I: 'senior4',
+            J: 'color1',
+            K: 'color2',
+            L: 'color3',
+            M: 'color4',
+            B: 'desiredColor',
         },
         sheetName,
     );

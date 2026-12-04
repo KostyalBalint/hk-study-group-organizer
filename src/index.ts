@@ -1,16 +1,16 @@
-import path from 'path';
 import chalk from 'chalk';
-import express from 'express';
 import { Bar, Presets } from 'cli-progress';
-import { Students } from './Students';
-import { importStudents } from './studentsImporter';
+import express from 'express';
+import path from 'path';
 import { Groups } from './createGroups';
 import { createVectors, getFloorColors } from './createVector';
-import { printGroupStats, scoreGroups } from './scoreGroups';
+import { importGroupSeniors } from './dataImporter';
 import { exportGroups, exportStats } from './export';
 import { generationTypes } from './generationTypes';
-import { importGroupSeniors, importGTB } from './dataImporter';
 import { matchSeniorsToGroups } from './matchSeniorsToGroups';
+import { printGroupStats, scoreGroups } from './scoreGroups';
+import { Students } from './Students';
+import { importStudents } from './studentsImporter';
 
 const app = express();
 app.use('/public', express.static(path.join(__dirname, '..', 'dist', 'public')));
@@ -20,24 +20,25 @@ app.set('views', path.join(__dirname, '../views'));
 app.set('view engine', 'ejs');
 
 const CONFIG = {
-    inputDir: '/Users/balint/Documents/GitHub/hk-study-group-organizer/data/',
-    outputDir: '/Users/balint/Documents/GitHub/hk-study-group-organizer/data/output',
+    inputDir: './data',
+    outputDir: './data/output',
     groupGenerationCount: 200, //How many times try to generate a group combination witch will give us the best score
     gtbScale: 0.1, //Scale for the gtb vector dimension
 };
 
 console.log(chalk.green('[General]: '), 'Program started');
 
-const groupSeniors = importGroupSeniors(path.join(CONFIG.inputDir, 'Tankörsenior_beosztás_2022.xlsx'));
+const groupSeniors = importGroupSeniors(path.join(CONFIG.inputDir, 'tsz.xlsx'));
 
 importStudents(
     {
-        DH: path.join(CONFIG.inputDir, 'DH_VIK_2022A.xlsx'),
-        Dorm: path.join(CONFIG.inputDir, 'Koli_szobabeosztas_HK_2022.xlsx'),
-        GTB: path.join(CONFIG.inputDir, 'GTB_Beosztás_2022.xlsx'),
+        DH: path.join(CONFIG.inputDir, 'dh.xlsx'),
+        Dorm: path.join(CONFIG.inputDir, 'koli.xlsx'),
+        GTB: path.join(CONFIG.inputDir, 'gtb.xlsx'),
     },
     'All',
 );
+console.log('dh: ' + Students.instance.getAll().length);
 //const infoGTB = importGTB(path.join(CONFIG.inputDir, 'GTB_Tankörbeosztáshoz.xlsx'));
 //let s = Students.instance.getAll();
 const masterFloorColors = getFloorColors();
@@ -47,9 +48,9 @@ const result: GenerationResult[] = generationTypes.map((generationType) => {
     console.log(chalk.cyan(`--------- [${generationType.name}] ---------`));
     importStudents(
         {
-            DH: path.join(CONFIG.inputDir, 'DH_VIK_2022A.xlsx'),
-            Dorm: path.join(CONFIG.inputDir, 'Koli_szobabeosztas_HK_2022.xlsx'),
-            GTB: path.join(CONFIG.inputDir, 'GTB_Beosztás_2022.xlsx'),
+            DH: path.join(CONFIG.inputDir, 'dh.xlsx'),
+            Dorm: path.join(CONFIG.inputDir, 'koli.xlsx'),
+            GTB: path.join(CONFIG.inputDir, 'gtb.xlsx'),
         },
         generationType.major,
         generationType.imsc,
@@ -77,21 +78,53 @@ const result: GenerationResult[] = generationTypes.map((generationType) => {
 
     //From n generation get the best groups
     for (let i = 0; i < CONFIG.groupGenerationCount; i++) {
+        let fff: GroupSeniors['desiredColor'][] = [];
+        switch (generationType.courseCodes[0]) {
+            case 'I_IMSc1':
+                fff = ['white', 'black', 'yellow'];
+                break;
+            case 'V_IMSc1':
+                fff = ['white', 'yellow'];
+                break;
+            case 'BPI01':
+                fff = ['yellow', 'white'];
+                break;
+            default:
+                fff = groupSeniors
+                    .filter((g) => generationType.courseCodes.includes(g.courseCode))
+                    .map((a) => a.desiredColor);
+        }
         const groupCalculator = new Groups(
             createVectors(Students.instance.getAll(), { gtbScale: CONFIG.gtbScale, masterColors: masterFloorColors }),
             generationType.groupCount,
             //TODO: This desired color is duplicate
-            groupSeniors.filter((g) => generationType.courseCodes.includes(g.courseCode)).map((a) => a.desiredColor),
+            fff,
         );
+        // console.log(
+        //     'a' +
+        //         generationType.allowMultipleGirlRooms +
+        //         '|' +
+        //         groupSeniors
+        //             .filter((g) => generationType.courseCodes.includes(g.courseCode))
+        //             .map((a) => a.desiredColor) +
+        //         'A',
+        // );
         let groups =
             generationType.groupCount === 1 //No need for complex generation, if we only care about one group
                 ? groupCalculator.createBasicGroups()
                 : groupCalculator.createGroups({
                       allowMultipleGirlRooms: generationType.allowMultipleGirlRooms,
-                      desiredColors: groupSeniors
-                          .filter((g) => generationType.courseCodes.includes(g.courseCode))
-                          .map((a) => a.desiredColor),
+                      desiredColors: fff,
                   });
+
+        // console.log(
+        //     '|' +
+        //         groupSeniors
+        //             .filter((g) => generationType.courseCodes.includes(g.courseCode))
+        //             .map((a) => a.desiredColor) +
+        //         '|',
+        // );
+
         const score = scoreGroups(groups);
         if (score < bestScore) {
             bestGroups = groups;
